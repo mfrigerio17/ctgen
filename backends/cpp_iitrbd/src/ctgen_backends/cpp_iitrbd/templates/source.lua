@@ -97,12 +97,12 @@ local function container_class_methods(env)
 «heading»
 @if ctModelMetadata.isParametric() then
 «qualifier»::«class»::«class»(const «ids.types.parameters_status»& initial) :
-«ctor_init_list», «meta.members.parameters»(initial)
+«meta.members.parameters»(initial), «ctor_init_list»
 {}
 
 «heading»
 «qualifier»::«class»::«class»() :
-«ctor_init_list», «meta.members.parameters»(/*do we want the default instance of «ids.types.parameters_status» ?*/)
+«meta.members.parameters»(/*do we want the default instance of «ids.types.parameters_status» ?*/), «ctor_init_list»
 {}
 @else
 «qualifier»::«class»::«class»() :

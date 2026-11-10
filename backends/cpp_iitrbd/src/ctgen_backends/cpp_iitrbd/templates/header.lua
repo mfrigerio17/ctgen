@@ -146,14 +146,16 @@ struct «META.class_name»
 
     void «META.members.update»(const «ids.locals.variables_status_t»&);
 
+@if ctModelMetadata.isParametric() then
+protected:
+    «ids.class_names.internal_parameters» «META.members.parameters»;
+
+public:
+@end
 @for i, tf in ipairs(transforms) do
     «ids.transform_class.class_name(tf)» «META.members.transform(tf)»;
 @end
 
-@if ctModelMetadata.isParametric() then
-protected:
-    «ids.class_names.internal_parameters» «META.members.parameters»;
-@end
 };
 ]]
 
