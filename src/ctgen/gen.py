@@ -1,4 +1,5 @@
 import sys, pkgutil, importlib, argparse, logging, pathlib
+import importlib.util
 import yaml
 import lupa
 
@@ -46,6 +47,20 @@ fold_constants_str = 'fold-constants'
 reify_floats_str = 'reify-floats'
 
 
+def backend_packages():
+    found = set()
+    for info in pkgutil.iter_modules(ctgen_backends.__path__):
+        if info.ispkg:
+            found.add(info.name)
+            yield info.name
+
+    # Setuptools' editable finder can resolve these packages without
+    # exposing a directory that pkgutil can enumerate.
+    for name in ("cpp_iitrbd", "octave", "plaintext"):
+        if name not in found and importlib.util.find_spec("ctgen_backends." + name):
+            yield name
+
+
 def main():
     formatter = logging.Formatter('%(levelname)s (%(name)s) : %(message)s')
     handler = logging.StreamHandler()
@@ -89,18 +104,17 @@ def main():
     # Dynamically load the available backends
     # This is a very simple plugin mechanism
     backends = {}
-    for module_info in pkgutil.iter_modules( ctgen_backends.__path__ ):
-        if module_info.ispkg :
-            backend_module_absolute = "{ns}.{backend}.backend".format(
-                ns=ctgen_backends.__name__, backend=module_info.name
-            )
-            logger.info("Attempt loading module {0}".format(backend_module_absolute))
-            module = importlib.import_module(backend_module_absolute)
-            argsgroup = argparser.add_argument_group(
-                module.backend_name + ' backend', module.backend_description)
-            module.add_cmdline_arguments(argsgroup) # backend-specific cmd line switches
-            backends[ module.backend_tag ] = module
-            logger.info("Loaded backend '{0}'".format(module.backend_name))
+    for name in backend_packages():
+        backend_module_absolute = "{ns}.{backend}.backend".format(
+            ns=ctgen_backends.__name__, backend=name
+        )
+        logger.info("Attempt loading module {0}".format(backend_module_absolute))
+        module = importlib.import_module(backend_module_absolute)
+        argsgroup = argparser.add_argument_group(
+            module.backend_name + ' backend', module.backend_description)
+        module.add_cmdline_arguments(argsgroup) # backend-specific cmd line switches
+        backends[ module.backend_tag ] = module
+        logger.info("Loaded backend '{0}'".format(module.backend_name))
 
     args = argparser.parse_args()
 
